@@ -12,6 +12,12 @@
     "cover": "cover.jpg"
   },
   {
+    "id": "newtons-arcade",
+    "title": "Newton's Arcade: Laws of Motion",
+    "description": "Gizmo will guide you through four games about forces and motion.",
+    "cover": "cover.jpg"
+  },
+  {
     "id": "ai-sound",
     "title": "AI Sound",
     "description": "Join Rhythm and follow the sound through air, water and solids, and solve the mystery of the cave.",
