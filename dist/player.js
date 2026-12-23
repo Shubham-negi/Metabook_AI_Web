@@ -174,19 +174,36 @@ const unpackGzip = async (blob, type) => {
   return new Response(stream, { headers: { "Content-Type": type } }).blob();
 };
 
-// Downloads files side by side and reports their combined progress, from 0 to 1.
+// Downloads files side by side and reports their combined progress, from 0 to 1. It keeps them for the next visit, because
+// Chrome's own cache doesn't take files over about 40 MB. The ETag shows whether a file has changed since then.
 const downloadFiles = async (urls, onProgress) => {
+  const addresses = urls.map((url) => new URL(url, location.href).href);
+  let store;
+  try {
+    store = await caches.open("unity-builds");
+  } catch (error) {
+    console.warn("This browser window doesn't let the site keep its downloads.", error);
+  }
+
   const loaded = urls.map(() => 0);
   const totals = urls.map(() => 0);
   const report = () => {
     const total = totals.reduce((a, b) => a + b, 0);
     if (total > 0) onProgress(Math.min(1, loaded.reduce((a, b) => a + b, 0) / total));
   };
-  return Promise.all(
-    urls.map(async (url, i) => {
-      const response = await fetch(url);
+  const files = await Promise.all(
+    addresses.map(async (address, i) => {
+      const saved = await store?.match(address).catch(() => null);
+      const savedFile = await saved?.blob().catch(() => null);
+      const response = await fetch(
+        address,
+        savedFile ? { headers: { "If-None-Match": saved.headers.get("ETag") } } : { cache: store ? "no-store" : "default" }
+      );
+      if (response.status === 304) {
+        return savedFile;
+      }
       if (!response.ok) {
-        throw new Error(`${url} was not found.`);
+        throw new Error(`${urls[i]} was not found.`);
       }
       totals[i] = Number(response.headers.get("content-length")) || 0;
       if (!response.body) {
@@ -201,9 +218,22 @@ const downloadFiles = async (urls, onProgress) => {
         loaded[i] += value.length;
         report();
       }
-      return new Blob(chunks);
+      const file = new Blob(chunks);
+      const etag = response.headers.get("ETag");
+      // Saved while Unity starts. If the browser has no room for it, the next visit downloads it again.
+      if (etag) store?.put(address, new Response(file, { headers: { ETag: etag } })).catch(console.warn);
+      return file;
     })
   );
+
+  // Remove what this project's older builds left behind.
+  const folder = new URL("./", location.href).href;
+  const isOld = ({ url }) => url.startsWith(folder) && !addresses.includes(url);
+  store
+    ?.keys()
+    .then((requests) => Promise.all(requests.filter(isOld).map((request) => store.delete(request))))
+    .catch(console.warn);
+  return files;
 };
 
 const startUnity = async () => {
@@ -258,7 +288,7 @@ const startUnity = async () => {
         config[key] = URL.createObjectURL(unpacked);
       }
       // Unity would otherwise store the blobs in IndexedDB under their one-off blob: addresses on every visit.
-      // The browser's HTTP cache already keeps the downloaded files.
+      // downloadFiles already keeps the files themselves.
       config.cacheControl = () => "no-store";
       start = 0.82;
     }

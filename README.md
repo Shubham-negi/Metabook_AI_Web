@@ -38,7 +38,7 @@ On a computer without Windows, add a project by hand: copy an existing folder in
 
 The builds are stored as normal git files, not with Git LFS. When the account's LFS budget runs out, GitHub blocks pushes and the host can't download the builds, so the site stops updating.
 
-GitHub refuses normal files of 100 MB or more, so `add-project.cmd` splits a bigger data file into parts of up to 45 MB (`scripts/split-unity-data.ps1`), and `dist/player.js` joins them again in the browser.
+GitHub refuses normal files of 100 MB or more, so `add-project.cmd` splits a bigger data file into parts of up to 45 MB (`scripts/split-unity-data.ps1`), and `dist/player.js` joins them again in the browser and keeps them for the next visit.
 
 Every build you push stays in the repo's history for good, even after you replace it. GitHub recommends at most 10 GB for a repo, so push finished builds rather than every test build.
 
