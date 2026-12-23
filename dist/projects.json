@@ -18,6 +18,12 @@
     "cover": "cover.jpg"
   },
   {
+    "id": "microverse",
+    "title": "Microverse",
+    "description": "Go inside a living cell, the tiny world that powers life, and explore its parts with Mico.",
+    "cover": "cover.jpg"
+  },
+  {
     "id": "ai-sound",
     "title": "AI Sound",
     "description": "Join Rhythm and follow the sound through air, water and solids, and solve the mystery of the cave.",
