@@ -1,0 +1,14 @@
+{
+    "streamingAssetsUrl":  "StreamingAssets",
+    "companyName":  "Metabook",
+    "productName":  "Metabook AI",
+    "productVersion":  "1.0",
+    "dataParts":  [
+                      "./Build/WebGL.data.gz.part1",
+                      "./Build/WebGL.data.gz.part2",
+                      "./Build/WebGL.data.gz.part3"
+                  ],
+    "loaderUrl":  "./Build/WebGL.loader.js",
+    "frameworkUrl":  "./Build/WebGL.framework.js.gz",
+    "codeUrl":  "./Build/WebGL.wasm.gz"
+}

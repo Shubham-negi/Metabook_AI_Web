@@ -38,8 +38,8 @@ document.body.insertAdjacentHTML(
         <canvas id="unity-canvas" tabindex="-1"></canvas>
         <div class="overlay" id="overlay">
           <div class="loader-mark" aria-hidden="true"></div>
-          <h2 id="overlay-title">Looking for the Unity build</h2>
-          <p id="overlay-message">Checking the configured WebGL files.</p>
+          <h2 id="overlay-title">Loading</h2>
+          <p id="overlay-message">The first visit takes the longest.</p>
           <div class="progress" aria-hidden="true">
             <span id="progress-bar"></span>
           </div>
@@ -53,7 +53,7 @@ document.body.insertAdjacentHTML(
       <p id="project-description"></p>
       <div class="config-card">
         <span>Status</span>
-        <strong id="status-text">Checking files...</strong>
+        <strong id="status-text">Loading</strong>
       </div>
       <p id="project-credits"></p>
     </aside>
@@ -240,7 +240,7 @@ const downloadFiles = async (urls, onProgress) => {
 };
 
 const startUnity = async () => {
-  setStatus("Looking for the Unity build", "Checking the configured WebGL files.", "Checking", 0.05);
+  setStatus("Loading", "The first visit takes the longest.", "Loading", 0.05);
 
   try {
     const config = await loadConfig();
@@ -276,9 +276,9 @@ const startUnity = async () => {
 
     let start = 0;
     if (downloads.length) {
-      setStatus("Starting Unity", "Downloading the game assets.", "Loading", 0.12);
+      setStatus("Loading", "The first visit takes the longest.", "Loading", 0.12);
       const blobs = await downloadFiles(downloads.flatMap(({ urls }) => urls), (p) =>
-        setStatus("Starting Unity", "Downloading the game assets.", "Loading", 0.12 + 0.7 * p)
+        setStatus("Loading", "The first visit takes the longest.", "Loading", 0.12 + 0.7 * p)
       );
       for (const { key, urls } of downloads) {
         const file = new Blob(blobs.splice(0, urls.length));
@@ -294,17 +294,17 @@ const startUnity = async () => {
     // A game's own Exit button stops Unity and would leave its last picture on the screen.
     config.onQuit = () => location.assign(homeLink.href);
 
-    setStatus("Starting Unity", "Loading the WebGL runtime and game assets.", "Loading", Math.max(start, 0.12));
+    setStatus("Loading", "The first visit takes the longest.", "Loading", Math.max(start, 0.12));
     unityInstance = await window.createUnityInstance(canvas, config, (progress) => {
-      setStatus("Starting Unity", "Loading the WebGL runtime and game assets.", "Loading", start + (1 - start) * progress);
+      setStatus("Loading", "The first visit takes the longest.", "Loading", start + (1 - start) * progress);
     });
     downloads.forEach(({ key }) => URL.revokeObjectURL(config[key]));
     hideOverlay();
   } catch (error) {
     setStatus(
-      "Unity build not ready yet",
-      `${error.message} Add your exported files and update unity-config.json if the file names differ.`,
-      "Waiting for build",
+      "This project couldn't load",
+      `Check your internet connection, then reload the page. (${error.message})`,
+      "Not loaded",
       0
     );
   }

@@ -6,6 +6,12 @@
     "cover": "cover.jpg"
   },
   {
+    "id": "ai-electromagnet",
+    "title": "AI Electromagnet",
+    "description": "Build an electromagnet yourself with Bolt, test it, and find out what makes it stronger.",
+    "cover": "cover.jpg"
+  },
+  {
     "id": "ai-sound",
     "title": "AI Sound",
     "description": "Join Rhythm and follow the sound through air, water and solids, and solve the mystery of the cave.",
