@@ -1,3 +1,64 @@
+// The page of one Unity project. Every dist/projects/<id>/index.html only loads this file, so the "./" paths below
+// (unity-config.json, Build, StreamingAssets) point into that project's own folder. Separate folders also keep the
+// projects' saved data apart: Unity stores PlayerPrefs per page folder, and our projects share some of the names.
+
+// Some hosts also serve /projects/<id> without the last slash, where "./" would mean the folder above.
+if (!/(\/|\.html)$/.test(location.pathname)) {
+  history.replaceState(null, "", `${location.pathname}/${location.search}${location.hash}`);
+}
+
+const siteUrl = new URL("./", import.meta.url);
+const projectId = decodeURIComponent(location.pathname.split("/projects/").pop().split("/")[0]);
+
+document.body.insertAdjacentHTML(
+  "afterbegin",
+  `
+  <main class="shell">
+    <section class="player-panel" aria-label="Unity WebGL player">
+      <div class="stage-header">
+        <a class="home-link" href="${siteUrl.href}" title="Back to all projects" aria-label="Home">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20" /></svg>
+          <span>Home</span>
+        </a>
+        <div class="stage-title">
+          <p class="eyebrow">Metabook AI</p>
+          <h1 id="project-title">Unity project</h1>
+        </div>
+        <div class="actions">
+          <button id="reload-button" type="button" title="Reload build" aria-label="Reload build">
+            <span aria-hidden="true">↻</span>
+          </button>
+          <button id="fullscreen-button" type="button" title="Fullscreen" aria-label="Fullscreen">
+            <span aria-hidden="true">⛶</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="unity-frame" id="unity-frame">
+        <canvas id="unity-canvas" tabindex="-1"></canvas>
+        <div class="overlay" id="overlay">
+          <div class="loader-mark" aria-hidden="true"></div>
+          <h2 id="overlay-title">Looking for the Unity build</h2>
+          <p id="overlay-message">Checking the configured WebGL files.</p>
+          <div class="progress" aria-hidden="true">
+            <span id="progress-bar"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="about-panel" aria-label="About this project">
+      <p class="eyebrow">About this project</p>
+      <p id="project-description"></p>
+      <div class="config-card">
+        <span>Status</span>
+        <strong id="status-text">Checking files...</strong>
+      </div>
+    </aside>
+  </main>
+  `
+);
+
 const canvas = document.querySelector("#unity-canvas");
 const overlay = document.querySelector("#overlay");
 const overlayTitle = document.querySelector("#overlay-title");
@@ -6,6 +67,13 @@ const progressBar = document.querySelector("#progress-bar");
 const statusText = document.querySelector("#status-text");
 const reloadButton = document.querySelector("#reload-button");
 const fullscreenButton = document.querySelector("#fullscreen-button");
+const homeLink = document.querySelector(".home-link");
+
+const mimeTypes = {
+  dataUrl: "application/octet-stream",
+  frameworkUrl: "text/javascript",
+  codeUrl: "application/wasm",
+};
 
 let unityInstance = null;
 
@@ -20,6 +88,16 @@ const setStatus = (title, message, status, progress = 0) => {
 const hideOverlay = () => {
   overlay.classList.add("is-hidden");
   statusText.textContent = "Running";
+};
+
+// The title and description come from the list that the home page uses, so each is written in one place.
+const showProjectInfo = async () => {
+  const response = await fetch(new URL("projects.json", siteUrl), { cache: "no-store" });
+  const project = (await response.json()).find(({ id }) => id === projectId);
+  if (!project) return;
+  document.title = `${project.title} | Metabook AI`;
+  document.querySelector("#project-title").textContent = project.title;
+  document.querySelector("#project-description").textContent = project.description || "";
 };
 
 const loadConfig = async () => {
@@ -81,16 +159,30 @@ const injectScript = (src) =>
     document.body.appendChild(script);
   });
 
-// GitHub refuses files over 100 MB without Git LFS, so a big Unity data file is stored as parts
-// (scripts/split-unity-data.ps1). Download them side by side and join them, in order, into one blob.
-const fetchDataParts = async (urls, onProgress) => {
+// Builds exported without Unity's "Decompression Fallback" end in .gz and only start if the browser unpacks them,
+// which takes a "Content-Encoding: gzip" header. vercel.json sends it, but a plain static host doesn't.
+const isLeftPacked = async (url) => {
+  if (!url?.endsWith(".gz")) return false;
+  const response = await fetch(url, { method: "HEAD", cache: "no-store" });
+  return response.headers.get("content-encoding") !== "gzip";
+};
+
+const unpackGzip = async (blob, type) => {
+  const [first, second] = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+  const packed = first === 0x1f && second === 0x8b;
+  const stream = packed ? blob.stream().pipeThrough(new DecompressionStream("gzip")) : blob.stream();
+  return new Response(stream, { headers: { "Content-Type": type } }).blob();
+};
+
+// Downloads files side by side and reports their combined progress, from 0 to 1.
+const downloadFiles = async (urls, onProgress) => {
   const loaded = urls.map(() => 0);
   const totals = urls.map(() => 0);
   const report = () => {
     const total = totals.reduce((a, b) => a + b, 0);
     if (total > 0) onProgress(Math.min(1, loaded.reduce((a, b) => a + b, 0) / total));
   };
-  const blobs = await Promise.all(
+  return Promise.all(
     urls.map(async (url, i) => {
       const response = await fetch(url);
       if (!response.ok) {
@@ -112,11 +204,10 @@ const fetchDataParts = async (urls, onProgress) => {
       return new Blob(chunks);
     })
   );
-  return new Blob(blobs, { type: "application/octet-stream" });
 };
 
 const startUnity = async () => {
-  setStatus("Looking for your Unity build", "Checking the configured WebGL files.", "Checking", 0.05);
+  setStatus("Looking for the Unity build", "Checking the configured WebGL files.", "Checking", 0.05);
 
   try {
     if (unityInstance?.Quit) {
@@ -145,16 +236,29 @@ const startUnity = async () => {
       || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
     if (isPhone) config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2.5);
 
-    // With parts: download and join them first (most of the wait), then Unity loads the rest.
+    // What this page downloads itself (most of the wait) before Unity loads the rest:
+    // - a data file stored as parts, because GitHub refuses files over 100 MB without Git LFS
+    //   (scripts/split-unity-data.ps1). The parts are joined, in order, into one blob.
+    // - .gz files that the host sends without unpacking.
+    const downloads = [];
+    if (dataParts) downloads.push({ key: "dataUrl", urls: dataParts });
+    for (const key of ["dataUrl", "frameworkUrl", "codeUrl"]) {
+      if (await isLeftPacked(config[key])) downloads.push({ key, urls: [config[key]] });
+    }
+
     let start = 0;
-    if (dataParts) {
+    if (downloads.length) {
       setStatus("Starting Unity", "Downloading the game assets.", "Loading", 0.12);
-      const data = await fetchDataParts(dataParts, (p) =>
+      const blobs = await downloadFiles(downloads.flatMap(({ urls }) => urls), (p) =>
         setStatus("Starting Unity", "Downloading the game assets.", "Loading", 0.12 + 0.7 * p)
       );
-      config.dataUrl = URL.createObjectURL(data);
-      // Unity would otherwise store the joined blob in IndexedDB under its one-off blob: address on every visit.
-      // The browser's HTTP cache already keeps the part files.
+      for (const { key, urls } of downloads) {
+        const file = new Blob(blobs.splice(0, urls.length));
+        const unpacked = /\.gz(\.part\d+)?$/.test(urls[0]) ? await unpackGzip(file, mimeTypes[key]) : file;
+        config[key] = URL.createObjectURL(unpacked);
+      }
+      // Unity would otherwise store the blobs in IndexedDB under their one-off blob: addresses on every visit.
+      // The browser's HTTP cache already keeps the downloaded files.
       config.cacheControl = () => "no-store";
       start = 0.82;
     }
@@ -163,7 +267,7 @@ const startUnity = async () => {
     unityInstance = await window.createUnityInstance(canvas, config, (progress) => {
       setStatus("Starting Unity", "Loading the WebGL runtime and game assets.", "Loading", start + (1 - start) * progress);
     });
-    if (dataParts) URL.revokeObjectURL(config.dataUrl);
+    downloads.forEach(({ key }) => URL.revokeObjectURL(config[key]));
     hideOverlay();
   } catch (error) {
     setStatus(
@@ -185,4 +289,21 @@ fullscreenButton.addEventListener("click", () => {
   document.querySelector("#unity-frame").requestFullscreen?.();
 });
 
+// Going Home shuts Unity down first. Browsers can keep a page in memory after you leave it, and a phone may not have
+// room for that project and the next one. A build that is slow to stop doesn't hold the visitor up.
+homeLink.addEventListener("click", async (event) => {
+  if (!unityInstance || event.ctrlKey || event.metaKey || event.shiftKey) return; // Not running, or opening a new tab.
+  event.preventDefault();
+  const instance = unityInstance;
+  unityInstance = null;
+  await Promise.race([instance.Quit(), new Promise((resolve) => setTimeout(resolve, 1500))]).catch(console.warn);
+  location.assign(homeLink.href);
+});
+
+// The browser's Back button may bring this page back from memory the way it was left, with Unity shut down.
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted && !unityInstance) location.reload();
+});
+
+showProjectInfo().catch(console.warn); // The build still runs without its title.
 startUnity();

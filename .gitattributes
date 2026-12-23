@@ -1,6 +1,9 @@
-# The Unity build is stored with Git LFS: GitHub refuses normal files of 100 MB or more, and the data file is bigger.
-# Vercel needs Git LFS turned on (Project Settings > Git) to download these files instead of their LFS pointers.
-dist/Build/*.gz filter=lfs diff=lfs merge=lfs -text
-dist/Build/*.unityweb filter=lfs diff=lfs merge=lfs -text
-# Shell hooks break with CRLF line endings, so keep them LF on Windows checkouts too.
+# The Unity builds are stored with Git LFS: GitHub refuses normal files of 100 MB or more, and the data files get bigger.
+# The host needs Git LFS turned on to download these files instead of their LFS pointers (Vercel: Project Settings > Git).
+dist/projects/*/Build/*.gz filter=lfs diff=lfs merge=lfs -text
+dist/projects/*/Build/*.unityweb filter=lfs diff=lfs merge=lfs -text
+dist/projects/*/Build/*.data filter=lfs diff=lfs merge=lfs -text
+dist/projects/*/Build/*.wasm filter=lfs diff=lfs merge=lfs -text
+# Shell hooks break with CRLF line endings, so keep them LF on Windows checkouts too. Batch files need CRLF.
 scripts/hooks/* text eol=lf
+*.cmd text eol=crlf

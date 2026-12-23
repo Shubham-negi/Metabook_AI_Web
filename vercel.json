@@ -13,7 +13,7 @@
   },
   "headers": [
     {
-      "source": "/Build/(.*)\\.framework\\.js\\.gz",
+      "source": "/projects/(.*)\\.framework\\.js\\.gz",
       "headers": [
         {
           "key": "Content-Encoding",
@@ -26,7 +26,7 @@
       ]
     },
     {
-      "source": "/Build/(.*)\\.wasm\\.gz",
+      "source": "/projects/(.*)\\.wasm\\.gz",
       "headers": [
         {
           "key": "Content-Encoding",
@@ -39,7 +39,7 @@
       ]
     },
     {
-      "source": "/Build/(.*)\\.data\\.gz",
+      "source": "/projects/(.*)\\.data\\.gz",
       "headers": [
         {
           "key": "Content-Encoding",
@@ -52,7 +52,7 @@
       ]
     },
     {
-      "source": "/Build/(.*)\\.symbols\\.json\\.gz",
+      "source": "/projects/(.*)\\.symbols\\.json\\.gz",
       "headers": [
         {
           "key": "Content-Encoding",
