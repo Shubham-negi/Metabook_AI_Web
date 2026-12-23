@@ -48,12 +48,14 @@ document.body.insertAdjacentHTML(
     </section>
 
     <aside class="about-panel" aria-label="About this project">
+      <p class="turn-hint">Turn your phone sideways to see the whole picture.</p>
       <p class="eyebrow">About this project</p>
       <p id="project-description"></p>
       <div class="config-card">
         <span>Status</span>
         <strong id="status-text">Checking files...</strong>
       </div>
+      <p id="project-credits"></p>
     </aside>
   </main>
   `
@@ -90,7 +92,7 @@ const hideOverlay = () => {
   statusText.textContent = "Running";
 };
 
-// The title and description come from the list that the home page uses, so each is written in one place.
+// The texts come from the list that the home page uses, so each is written in one place.
 const showProjectInfo = async () => {
   const response = await fetch(new URL("projects.json", siteUrl), { cache: "no-store" });
   const project = (await response.json()).find(({ id }) => id === projectId);
@@ -98,6 +100,7 @@ const showProjectInfo = async () => {
   document.title = `${project.title} | Metabook AI`;
   document.querySelector("#project-title").textContent = project.title;
   document.querySelector("#project-description").textContent = project.description || "";
+  document.querySelector("#project-credits").textContent = project.credits || "";
 };
 
 const loadConfig = async () => {
@@ -240,11 +243,6 @@ const startUnity = async () => {
   setStatus("Looking for the Unity build", "Checking the configured WebGL files.", "Checking", 0.05);
 
   try {
-    if (unityInstance?.Quit) {
-      await unityInstance.Quit();
-      unityInstance = null;
-    }
-
     const config = await loadConfig();
     const dataParts = Array.isArray(config.dataParts) && config.dataParts.length ? config.dataParts : null;
     await Promise.all([
@@ -293,6 +291,9 @@ const startUnity = async () => {
       start = 0.82;
     }
 
+    // A game's own Exit button stops Unity and would leave its last picture on the screen.
+    config.onQuit = () => location.assign(homeLink.href);
+
     setStatus("Starting Unity", "Loading the WebGL runtime and game assets.", "Loading", Math.max(start, 0.12));
     unityInstance = await window.createUnityInstance(canvas, config, (progress) => {
       setStatus("Starting Unity", "Loading the WebGL runtime and game assets.", "Loading", start + (1 - start) * progress);
@@ -309,24 +310,37 @@ const startUnity = async () => {
   }
 };
 
-reloadButton.addEventListener("click", startUnity);
+// Shuts Unity down before the page goes. Browsers can keep a page in memory after you leave it, and a phone may not have
+// room for that project and the next one. A build that is slow to stop, or has crashed, doesn't hold the visitor up.
+const stopUnity = async () => {
+  const instance = unityInstance;
+  unityInstance = null;
+  await Promise.race([instance?.Quit(), new Promise((resolve) => setTimeout(resolve, 1500))]).catch(console.warn);
+};
 
-fullscreenButton.addEventListener("click", () => {
-  if (unityInstance?.SetFullscreen) {
-    unityInstance.SetFullscreen(1);
-    return;
-  }
-  document.querySelector("#unity-frame").requestFullscreen?.();
+// Loads the page again, because Unity can't restart on a canvas that has lost its graphics.
+reloadButton.addEventListener("click", async () => {
+  await stopUnity();
+  location.reload();
 });
 
-// Going Home shuts Unity down first. Browsers can keep a page in memory after you leave it, and a phone may not have
-// room for that project and the next one. A build that is slow to stop doesn't hold the visitor up.
+// Happens when a device runs out of graphics memory, for example. Unity doesn't notice and would leave a dead picture.
+canvas.addEventListener("webglcontextlost", () =>
+  setStatus("The picture stopped", "The browser lost its graphics. Reload the page to start again.", "Stopped")
+);
+
+// The whole page goes fullscreen, with the game covering it (styles.css). Some games put a text field on the page, and with
+// only the canvas in fullscreen, as Unity does it, the browser wouldn't show that field.
+fullscreenButton.addEventListener("click", () => {
+  const page = document.documentElement;
+  if (page.requestFullscreen) page.requestFullscreen().then(() => canvas.focus()).catch(console.warn);
+  else unityInstance?.SetFullscreen?.(1);
+});
+
 homeLink.addEventListener("click", async (event) => {
   if (!unityInstance || event.ctrlKey || event.metaKey || event.shiftKey) return; // Not running, or opening a new tab.
   event.preventDefault();
-  const instance = unityInstance;
-  unityInstance = null;
-  await Promise.race([instance.Quit(), new Promise((resolve) => setTimeout(resolve, 1500))]).catch(console.warn);
+  await stopUnity();
   location.assign(homeLink.href);
 });
 

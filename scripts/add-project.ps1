@@ -25,10 +25,10 @@ function Test-Picture($path) {
     (Test-Path -LiteralPath $path -PathType Leaf) -and $pictureTypes -contains [IO.Path]::GetExtension($path).ToLower()
 }
 
-# "Cells & Organelles" becomes "cells-organelles", for the folder name and the web address.
+# "Newton's Cells & Organelles" becomes "newtons-cells-organelles", for the folder name and the web address.
 function ConvertTo-Id($text) {
     $withoutAccents = $text.Normalize([Text.NormalizationForm]::FormD) -replace '\p{M}', ''
-    ($withoutAccents.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-')
+    ($withoutAccents.ToLowerInvariant() -replace "['$([char]0x2019)]", '' -replace '[^a-z0-9]+', '-').Trim('-')
 }
 
 # ConvertTo-Json in Windows PowerShell writes ' and & as \u0027 and \u0026, and people edit these files by hand.

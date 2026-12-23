@@ -17,6 +17,7 @@ The picture shows best at 16:9, for example 960 x 540.
 The cards are listed in `dist/projects.json`, in the order the home page shows them:
 
 - To change a title or text, edit it there. For another picture, replace the one in the project's folder.
+- To credit the makers of a voice, model or font, add `"credits": "..."` to the project's block. Its page shows it in small print.
 - To change the order, move the project's `{ ... }` block up or down.
 - To hide a project, delete its block. To remove it completely, also delete its folder in `dist/projects`.
 

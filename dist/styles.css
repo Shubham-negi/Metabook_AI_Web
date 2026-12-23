@@ -262,6 +262,22 @@ h2 {
   outline: none;
 }
 
+/* Fullscreen: the game covers the page. The low z-index keeps a game's own text field in front. */
+:root:fullscreen {
+  overflow: hidden;
+}
+
+:root:fullscreen .unity-frame {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  min-height: 0;
+}
+
+:root:fullscreen #unity-canvas {
+  min-height: 0;
+}
+
 .overlay {
   position: absolute;
   inset: 0;
@@ -332,7 +348,27 @@ h2 {
   line-height: 1.55;
 }
 
-#project-description:empty {
+/* The games are made for wide screens: on an upright phone, some of their buttons lie outside the picture. */
+.turn-hint {
+  display: none;
+  margin: 0 0 1.2rem;
+}
+
+@media (max-width: 560px) and (orientation: portrait) {
+  .turn-hint {
+    display: block;
+  }
+}
+
+#project-credits {
+  margin: 1.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+#project-description:empty,
+#project-credits:empty {
   display: none;
 }
 
@@ -362,11 +398,14 @@ h2 {
   }
 }
 
-@media (max-width: 920px) {
+/* Beside the About panel, the game would be taller than wide on a tablet. */
+@media (max-width: 1200px) {
   .shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
+}
 
+@media (max-width: 920px) {
   .player-panel {
     min-height: 64vh;
   }
@@ -391,7 +430,47 @@ h2 {
   .stage-title h1 {
     font-size: 1.2rem;
   }
+}
 
+/* A phone held sideways: the whole game fits the screen, with the buttons beside it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 0;
+  }
+
+  .player-panel {
+    flex-direction: row;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .stage-header {
+    flex-direction: column;
+    padding: 0.5rem;
+    border-right: 1px solid var(--line);
+    border-bottom: 0;
+  }
+
+  .stage-title {
+    display: none;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+
+  .unity-frame,
+  #unity-canvas {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
   .home-link {
     justify-content: center;
     width: 2.5rem;

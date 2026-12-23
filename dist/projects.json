@@ -4,5 +4,11 @@
     "title": "Inside Your Moves",
     "description": "Join AXEL and discover how your elbow, shoulder, neck and skull are built for the movements they make.",
     "cover": "cover.jpg"
+  },
+  {
+    "id": "ai-sound",
+    "title": "AI Sound",
+    "description": "Join Rhythm and follow the sound through air, water and solids, and solve the mystery of the cave.",
+    "cover": "cover.jpg"
   }
 ]
