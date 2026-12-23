@@ -36,20 +36,22 @@ On a computer without Windows, add a project by hand: copy an existing folder in
 
 ## Large files
 
-GitHub refuses normal files of 100 MB or more, so the Unity build files are stored with Git LFS (see `.gitattributes`). Git LFS must be installed (`git lfs install`). Each push uploads the new build to LFS storage, where old builds keep counting too, and each deploy downloads the current build of every project. Both count against the account's LFS budget.
+The builds are stored as normal git files, not with Git LFS. When the account's LFS budget runs out, GitHub blocks pushes and the host can't download the builds, so the site stops updating.
 
-The pre-commit hook in `scripts/hooks/pre-commit` stops any commit that has a file of 100 MB or more not stored with LFS, before GitHub rejects the push. Install it once per clone, from the repo folder:
+GitHub refuses normal files of 100 MB or more, so `add-project.cmd` splits a bigger data file into parts of up to 45 MB (`scripts/split-unity-data.ps1`), and `dist/player.js` joins them again in the browser.
+
+Every build you push stays in the repo's history for good, even after you replace it. GitHub recommends at most 10 GB for a repo, so push finished builds rather than every test build.
+
+The pre-commit hook in `scripts/hooks/pre-commit` stops any commit that has a file of 100 MB or more, before GitHub rejects the push. Install it once per clone, from the repo folder:
 
 ```sh
 cp scripts/hooks/pre-commit .git/hooks/pre-commit
 ```
 
-If the LFS budget runs out, `scripts/split-unity-data.ps1 -Project <id>` can split a project's data file into normal-git parts under 100 MB instead (`dist/player.js` joins them in the browser). To leave LFS that way, also remove the LFS rules from `.gitattributes`.
-
 ## Deployment
 
-The site is the `dist` folder, served as it is. The host must download the Git LFS files, or it serves tiny pointer files instead of the real Unity assets.
+The site is the `dist` folder, served as it is.
 
-`node scripts/verify-unity-build.mjs` checks every project in `dist/projects.json` for missing files, wrong filenames and LFS pointers. Use it as the build command, so a broken project stops the deploy instead of reaching the site.
+`node scripts/verify-unity-build.mjs` checks every project in `dist/projects.json` for missing files and wrong filenames. Use it as the build command, so a broken project stops the deploy instead of reaching the site.
 
-On Vercel, `vercel.json` sets that build command and the headers for builds that end in `.gz`. In the project settings, open **Git** and enable **Git Large File Storage (LFS)**, then redeploy. On hosts without those headers, `dist/player.js` unpacks `.gz` builds in the browser.
+On Vercel, `vercel.json` sets that build command and the headers for builds that end in `.gz`. On hosts without those headers, `dist/player.js` unpacks `.gz` builds in the browser.

@@ -90,7 +90,7 @@ if (await exists(path.join("dist", "Build"))) {
 if (hasError) {
   console.error("Unity WebGL asset verification failed. Fix the errors above before redeploying.");
   if (hasLfsPointers) {
-    console.error("Enable Git LFS for this Vercel project and redeploy to download the actual Unity assets.");
+    console.error("The host didn't get these files from Git LFS: the GitHub account's LFS budget ran out, or LFS is off for this project.");
   }
   process.exit(1);
 }

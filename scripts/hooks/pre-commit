@@ -1,9 +1,8 @@
 #!/bin/sh
-# Stops a commit that GitHub would refuse on push: any staged file of 100 MB or more that isn't stored with
-# Git LFS. Files tracked by LFS (see .gitattributes) are staged as small pointers, so they pass.
+# Stops a commit that GitHub would refuse on push: any staged file of 100 MB or more. add-project.cmd splits a big Unity
+# data file into parts, so this is for files that were copied in by hand.
 #
 # Install once per clone, from the repo folder:  cp scripts/hooks/pre-commit .git/hooks/pre-commit
-# Keep Git LFS's own hooks (git lfs install) next to it: its pre-push hook uploads the LFS files.
 
 limit=104857600
 big=$(git -c core.quotepath=off diff --cached --name-only --diff-filter=AM | while IFS= read -r f; do
@@ -11,9 +10,9 @@ big=$(git -c core.quotepath=off diff --cached --name-only --diff-filter=AM | whi
   [ "$size" -ge "$limit" ] && echo "  $f ($((size / 1048576)) MB)"
 done)
 if [ -n "$big" ]; then
-  echo "pre-commit: GitHub refuses normal files of 100 MB or more, and these aren't stored with Git LFS:" >&2
+  echo "pre-commit: GitHub refuses files of 100 MB or more:" >&2
   echo "$big" >&2
-  echo "Track them with Git LFS in .gitattributes (git lfs track), then git add them again." >&2
+  echo "Split a Unity data file with scripts/split-unity-data.ps1 -Project <id>, then git add the project's folder again." >&2
   exit 1
 fi
 exit 0

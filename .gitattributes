@@ -1,9 +1,7 @@
-# The Unity builds are stored with Git LFS: GitHub refuses normal files of 100 MB or more, and the data files get bigger.
-# The host needs Git LFS turned on to download these files instead of their LFS pointers (Vercel: Project Settings > Git).
-dist/projects/*/Build/*.gz filter=lfs diff=lfs merge=lfs -text
-dist/projects/*/Build/*.unityweb filter=lfs diff=lfs merge=lfs -text
-dist/projects/*/Build/*.data filter=lfs diff=lfs merge=lfs -text
-dist/projects/*/Build/*.wasm filter=lfs diff=lfs merge=lfs -text
+# The Unity builds are normal git files, not Git LFS: when the account's LFS budget runs out, GitHub blocks pushes and
+# the host's downloads. GitHub refuses normal files of 100 MB or more, so scripts/add-project.ps1 splits a bigger data
+# file into parts, and dist/player.js joins them again in the browser.
+dist/projects/*/Build/* binary
 # Shell hooks break with CRLF line endings, so keep them LF on Windows checkouts too. Batch files need CRLF.
 scripts/hooks/* text eol=lf
 *.cmd text eol=crlf

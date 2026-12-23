@@ -82,6 +82,13 @@ if ($parts.Values | Where-Object { $_.Extension -eq ".br" }) {
     Stop-WithMessage "This build uses Brotli compression, which this site can't open.`nIn Unity, tick Project Settings > Player > Publishing Settings > Decompression Fallback and build again."
 }
 
+# A big data file gets split into parts further down, but other big files can't be.
+$assets = Join-Path $export "StreamingAssets"
+if (Test-Path -LiteralPath $assets) {
+    $tooBig = @(Get-ChildItem -LiteralPath $assets -Recurse -File | Where-Object { $_.Length -ge 100MB })
+    if ($tooBig) { Stop-WithMessage "GitHub refuses files of 100 MB or more. Make these smaller and build again:`n  $($tooBig.FullName -join "`n  ")" }
+}
+
 # --- Choose the project ---------------------------------------------------------------------------------------------
 
 $list = [IO.File]::ReadAllText($listPath) | ConvertFrom-Json
@@ -154,7 +161,6 @@ if ($export -ne $target) {
         param($folder)
         foreach ($key in $parts.Keys) { Copy-Item -LiteralPath $parts[$key].FullName (Join-Path $folder (Split-Path -Leaf $config[$key])) }
     }
-    $assets = Join-Path $export "StreamingAssets"
     if (Test-Path -LiteralPath $assets) {
         Update-Folder "StreamingAssets" { param($folder) Get-ChildItem -LiteralPath $assets -Force | Copy-Item -Destination $folder -Recurse }
     } elseif (Test-Path -LiteralPath (Join-Path $target "StreamingAssets")) {
@@ -169,6 +175,13 @@ $config.companyName = "Metabook"
 $config.productName = "Metabook AI"
 $config.productVersion = "1.0"
 Write-TextFile (Join-Path $target "unity-config.json") (ConvertTo-JsonObject ([pscustomobject]$config))
+
+# GitHub refuses files of 100 MB or more, so a bigger data file goes in as parts. player.js joins them in the browser.
+if ($data.Length -ge 100MB) {
+    & (Join-Path $PSScriptRoot "split-unity-data.ps1") -Project $project.id
+    if ($LASTEXITCODE) { exit 1 }
+}
+
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot "project-page.html") (Join-Path $target "index.html")
 
 if ($Description) { $project | Add-Member -Force -NotePropertyName description -NotePropertyValue $Description }

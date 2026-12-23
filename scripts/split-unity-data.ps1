@@ -1,9 +1,10 @@
-# Prepares the build of one project, in dist/projects/<id>, for GitHub without Git LFS:
-#   - splits the data file into parts below GitHub's 100 MB file limit (player.js joins them again in the browser),
+# Prepares the build of one project, in dist/projects/<id>, for GitHub, which refuses files of 100 MB or more:
+#   - splits the data file into smaller parts (player.js joins them again in the browser),
 #   - points the project's unity-config.json at the parts and at the build's loader, framework and code files,
 #   - warns about any other file still over the limit.
 #
-# After adding the build with add-project.cmd, run from the repo folder, with the name of the project's folder:
+# add-project.ps1 runs this for every data file of 100 MB or more. To run it yourself, from the repo folder, with the
+# name of the project's folder:
 #   powershell -ExecutionPolicy Bypass -File scripts/split-unity-data.ps1 -Project ai-sound
 param([Parameter(Mandatory = $true)][string]$Project, [int]$PartMB = 45)
 $ErrorActionPreference = "Stop"
@@ -69,4 +70,4 @@ Write-Host "Updated $folder/unity-config.json."
 
 $big = Get-ChildItem $build -File | Where-Object { $_.Length -ge $limit }
 if ($big) { $big | ForEach-Object { Write-Warning "$($_.Name) is still over 100 MB, so GitHub will refuse it." }; exit 1 }
-Write-Host "Every file in $folder/Build is under GitHub's 100 MB limit. Commit and push."
+Write-Host "Every file in $folder/Build is under GitHub's 100 MB limit."
